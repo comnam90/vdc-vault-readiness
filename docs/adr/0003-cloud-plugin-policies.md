@@ -20,7 +20,7 @@ Older exports carry the same policies under the raw JobType `VmbApiPolicyTempJob
 - A **cloud plug-in job type** is a friendly `AWS … Backup`, `Azure … Backup`, `GCE Backup` or `Google … Backup` label (matched case-insensitively), or the legacy raw `VmbApiPolicyTempJob`. Proxmox, AHV and Morpheus friendly labels are not included. It answers yes or no and doesn't say which cloud. Code: `isCloudPluginJobType()` in `src/lib/job-type-filter.ts`.
 - A **cloud-native job** has a cloud plug-in job type **and** no repository. Code: `isCloudNativeJob()` in the same module.
 
-Rules and sizing will use the job-level definition (#101, #102), never the type predicate on its own. The legacy raw type is ambiguous, so a `VmbApiPolicyTempJob` row that has a repository stays an ordinary job: it may be a Proxmox, AHV or Morpheus job, and its encryption and change-rate data are real.
+Rules and sizing use the job-level definition, `isCloudNativeJob()` (`job-encryption` since #101, the weighted change rate since #102), never the type predicate on its own. The legacy raw type is ambiguous, so a `VmbApiPolicyTempJob` row that has a repository stays an ordinary job: it may be a Proxmox, AHV or Morpheus job, and its encryption and change-rate data are real.
 
 Both live next to `isExcludedJobType()`, so every rule about what a JobType string means sits in one module.
 
@@ -45,12 +45,12 @@ The upstream veeam-healthcheck collector reads every `jobInfo` row through VBR's
 - **The repository** comes from a lookup by `TargetRepositoryId`, which never matches appliance-managed storage. Hence the empty `RepoName`.
 - **`0`** is the collector's fallback for "not collected" in change rate, data size and source size. Every plug-in session in the 13.1.1 export reports `AvgChangeRate` 0.
 
-For now, retention and GFS are kept as exported (#104 will check them against a lab). How the sizing change rate treats cloud-native jobs is decided in #102.
+For now, retention and GFS are kept as exported (#104 will check them against a lab). Sizing treats a cloud-native job's `0` change rate as missing (#102; see above).
 
 ### How rules treat cloud-native jobs
 
 - **`job-encryption` (#101):** an unencrypted cloud-native job never makes the rule fail, because its `Encrypted` flag can't be verified.
-  - If unencrypted ordinary jobs (not SOBR-exempt) are present, the rule fails with only those jobs as affected items, and the message names the cloud-native jobs that couldn't be verified.
+  - If unencrypted ordinary jobs (not SOBR-exempt) are present, the rule fails with only those jobs as affected items, and the message counts the cloud-native jobs that couldn't be verified and names the first 5.
   - Otherwise it warns, listing the SOBR-exempt and cloud-native jobs. The message explains that cloud plug-in encryption is configured in the Veeam Backup for AWS / Azure / Google Cloud appliance and asks the user to confirm that the Vault repository or backup copy job is encrypted.
   - A legacy `VmbApiPolicyTempJob` row with a repository is an ordinary job, so its unencrypted flag still fails the rule.
 - **`retention-period`:** unchanged; it uses the exported retention until #104 settles whether those values are real.
@@ -66,10 +66,11 @@ For now, retention and GFS are kept as exported (#104 will check them against a 
 
 - **Positive:** cloud plug-in policies appear in the Jobs tab and count towards sizing's total source TB, instead of disappearing silently.
 - **Positive:** `job-encryption` no longer blocks readiness on an encryption flag the healthcheck can't see; it asks the user to confirm encryption on the appliance or backup copy job instead (#101).
-- **Negative, until #102 lands:** these jobs feed their zero change rates into sizing's weighted change rate. #102 fixes this, using `isCloudNativeJob()`.
+- **Positive:** sizing's weighted change rate is no longer dragged down by cloud-native jobs' uncollected `0` rates (#102). On the 13.1.1 sample it is 0.31 rather than about 0.029.
+- **Negative:** when every job with a usable rate is cloud-native, the change rate is unknown, and the sizing request still falls back to 0% (#111). The Jobs tab still shows cloud-native jobs' `0` change rate as a real 0% (#112).
 
 ## References
 
-- Spec #96; evidence #94; tickets #98 (nullable `RepoName`), #100, #101, #102, #104.
+- Spec #96; evidence #94; tickets #98 (nullable `RepoName`), #100, #101, #102, #104; follow-ups #111, #112.
 - Upstream veeam-healthcheck: `CModel.cs` (the `VmbApiPolicyTempJob` parent type) and `Get-VhcJob.ps1` (job storage options).
 - Sample: `veeam-healthcheck.v13.1-cloud-plugin-policies.example.json`.
