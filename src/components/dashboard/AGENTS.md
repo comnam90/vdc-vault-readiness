@@ -1,6 +1,6 @@
 # src/components/dashboard — Dashboard UI
 
-29 components composing the upload + results view. Motion system with stagger animations and `prefers-reduced-motion` support. Four tabs: overview, jobs, sizing, repositories.
+31 components composing the upload + results view. Motion system with stagger animations and `prefers-reduced-motion` support. Four tabs: overview, jobs, sizing, repositories.
 
 ## STRUCTURE
 
@@ -13,6 +13,8 @@ dashboard/
 ├── settings-dialog.tsx       # Global settings (target cloud, GFS/retention caps, buffer)
 ├── file-upload.tsx           # Drop zone (drag/click/keyboard) + recent-scans list via useRecentScans
 ├── dashboard-view.tsx        # Main layout: SiteHeader, 3 summary cards, 4 tabs. Memoizes enrichJobs()
+├── data-errors-banner.tsx    # Banner above the tabs when the export had data errors (amber/neutral)
+├── data-errors-sheet.tsx     # Right-side Sheet: data errors grouped by section
 ├── checklist-loader.tsx      # Processing state: step checklist with progress bar (reads PIPELINE_STEPS)
 # Overview tab
 ├── blockers-list.tsx         # Fail/warning alerts with severity ordering + stagger entrance
@@ -45,28 +47,28 @@ dashboard/
 
 ## WHERE TO LOOK
 
-| Need                    | File                                         | Notes                                                                          |
-| ----------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| Validation display      | blockers-list.tsx                            | SEVERITY map drives icon/color/badge per status                                |
-| Advisory/info notes     | notes-panel.tsx                              | Renders info/skipped validations (getNoteValidations); staggers after blockers |
-| Summary cards           | dashboard-view.tsx                           | 3 cards: VBR version, total jobs, readiness                                    |
-| App header / reset      | site-header.tsx                              | Hosts reset + SettingsDialog trigger; rendered inside dashboard-view           |
-| Global settings UI      | settings-dialog.tsx                          | Target cloud, GFS/retention caps, buffer; persisted via useSettings            |
-| Table columns           | job-table.tsx                                | TanStack columnHelper definitions at top; uses EnrichedJob type                |
-| Job detail drill-down   | job-detail-sheet.tsx                         | Right-side Sheet: Storage, Protection, Config, Session                         |
-| Job charts              | jobs-charts.tsx                              | Uses chart-selectors (groupByJobType, bucketChangeRates)                       |
-| Processing UX           | checklist-loader.tsx                         | Reads PIPELINE_STEPS from @/lib/constants                                      |
-| All-pass celebration    | success-celebration.tsx                      | Shown when no blockers; has "View Job Details" CTA                             |
-| Passing checks          | passing-checks-list.tsx                      | Uses getPassingValidations() from validation-selectors                         |
-| Sizing tab / overrides  | calculator-inputs.tsx                        | Summary + override inputs; gates API behind calculator-consent-dialog          |
-| Sizing API consent      | calculator-consent-dialog.tsx                | Must be accepted before any outbound /api/veeam-proxy call                     |
-| Sizing results          | sizing-results.tsx                           | Composes hero/proportion/growth from VmAgentResponse                           |
-| Growth projection chart | growth-chart.tsx                             | Multi-year bar chart; data from growth-projector                               |
-| Repositories tab        | repositories-tab.tsx                         | Table + charts + detail sheets; uses repo-aggregator + chart-selectors         |
-| Repo/SOBR detail        | repo-detail-sheet.tsx, sobr-detail-sheet.tsx | Right-side Sheets; share detail-sheet-helpers                                  |
-| Detail sheet primitives | detail-sheet-helpers.tsx                     | PropertyRow, SectionHeading, FreeSpaceValue (shared across all sheets)         |
-| Recent scans list       | file-upload.tsx                              | useRecentScans() hook surfaces IndexedDB-persisted prior uploads               |
-| App status banner       | experimental-banner.tsx                      | Unconditional Alert at top of App layout; lucide FlaskConical icon             |
+| Need                    | File                                         | Notes                                                                                     |
+| ----------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Validation display      | blockers-list.tsx                            | SEVERITY map drives icon/color/badge per status                                           |
+| Advisory/info notes     | notes-panel.tsx                              | Renders info/skipped validations (getNoteValidations); staggers after blockers            |
+| Summary cards           | dashboard-view.tsx                           | 3 cards: VBR version, total jobs, readiness                                               |
+| App header / reset      | site-header.tsx                              | Hosts reset + SettingsDialog trigger; rendered inside dashboard-view                      |
+| Global settings UI      | settings-dialog.tsx                          | Target cloud, GFS/retention caps, buffer; persisted via useSettings                       |
+| Table columns           | job-table.tsx                                | TanStack columnHelper definitions at top; uses EnrichedJob type                           |
+| Job detail drill-down   | job-detail-sheet.tsx                         | Right-side Sheet: Storage, Protection, Config, Session                                    |
+| Job charts              | jobs-charts.tsx                              | Uses chart-selectors (groupByJobType, bucketChangeRates)                                  |
+| Processing UX           | checklist-loader.tsx                         | Reads PIPELINE_STEPS from @/lib/constants                                                 |
+| All-pass celebration    | success-celebration.tsx                      | Shown when no blockers and no readiness-affecting data errors; has "View Job Details" CTA |
+| Passing checks          | passing-checks-list.tsx                      | Uses getPassingValidations() from validation-selectors                                    |
+| Sizing tab / overrides  | calculator-inputs.tsx                        | Summary + override inputs; gates API behind calculator-consent-dialog                     |
+| Sizing API consent      | calculator-consent-dialog.tsx                | Must be accepted before any outbound /api/veeam-proxy call                                |
+| Sizing results          | sizing-results.tsx                           | Composes hero/proportion/growth from VmAgentResponse                                      |
+| Growth projection chart | growth-chart.tsx                             | Multi-year bar chart; data from growth-projector                                          |
+| Repositories tab        | repositories-tab.tsx                         | Table + charts + detail sheets; uses repo-aggregator + chart-selectors                    |
+| Repo/SOBR detail        | repo-detail-sheet.tsx, sobr-detail-sheet.tsx | Right-side Sheets; share detail-sheet-helpers                                             |
+| Detail sheet primitives | detail-sheet-helpers.tsx                     | PropertyRow, SectionHeading, FreeSpaceValue (shared across all sheets)                    |
+| Recent scans list       | file-upload.tsx                              | useRecentScans() hook surfaces IndexedDB-persisted prior uploads                          |
+| App status banner       | experimental-banner.tsx                      | Unconditional Alert at top of App layout; lucide FlaskConical icon                        |
 
 ## CONVENTIONS
 

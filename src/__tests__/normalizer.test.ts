@@ -2522,3 +2522,120 @@ describe("normalizeJobSummary (via normalizeHealthcheck)", () => {
     expect(result.dataErrors).toHaveLength(0);
   });
 });
+
+describe("normalizeHealthcheck data error details", () => {
+  const job = (overrides: Record<string, string | null>) => ({
+    JobName: "Nightly",
+    JobType: "VMware Backup",
+    Encrypted: "True",
+    RepoName: "Repo1",
+    ...overrides,
+  });
+
+  it("records a dropped row with the item's name", () => {
+    const { jobInfo, dataErrors } = normalizeHealthcheck({
+      jobInfo: [job({ RepoName: "" })],
+    });
+
+    expect(jobInfo).toHaveLength(0);
+    expect(dataErrors).toEqual([
+      expect.objectContaining({
+        kind: "dropped-row",
+        itemName: "Nightly",
+        field: "RepoName",
+      }),
+    ]);
+  });
+
+  it("records an unreadable value with the item's name and keeps the row", () => {
+    const { jobInfo, dataErrors } = normalizeHealthcheck({
+      jobInfo: [job({ RetainDays: "fourteen" })],
+    });
+
+    expect(jobInfo).toHaveLength(1);
+    expect(dataErrors).toEqual([
+      expect.objectContaining({
+        kind: "unreadable-value",
+        itemName: "Nightly",
+        field: "RetainDays",
+      }),
+    ]);
+  });
+
+  it("leaves the item name out when the name itself is missing", () => {
+    const { dataErrors } = normalizeHealthcheck({
+      jobInfo: [job({ JobName: " " })],
+    });
+
+    expect(dataErrors).toHaveLength(1);
+    expect(dataErrors[0]).not.toHaveProperty("itemName");
+  });
+
+  it("doesn't count a replication job with no name as dropped", () => {
+    const { jobInfo, dataErrors } = normalizeHealthcheck({
+      jobInfo: [job({ JobName: "", JobType: "VMware Replication" })],
+    });
+
+    expect(jobInfo).toHaveLength(0);
+    expect(dataErrors).toEqual([]);
+  });
+
+  it("leaves the item name out when the row isn't an object", () => {
+    const { dataErrors } = normalizeHealthcheck({
+      repos: [null as unknown as Record<string, string>],
+    });
+
+    expect(dataErrors).toHaveLength(1);
+    expect(dataErrors[0]).toMatchObject({ kind: "dropped-row", field: "_row" });
+    expect(dataErrors[0]).not.toHaveProperty("itemName");
+  });
+
+  it("names items in every section that has a name column", () => {
+    const { dataErrors } = normalizeHealthcheck(
+      {
+        backupServer: [{ Name: "VBR-01", Version: "" }],
+        securitySummary: [{ BackupFileEncryptionEnabled: "" }],
+        Licenses: [{ Edition: "Enterprise", Status: "" }],
+        jobSummary: [{ JobType: "File Backup", Count: "" }],
+        sobr: [{ Name: "SOBR-01" }],
+        extents: [{ Name: "Extent-01" }],
+        capextents: [{ Name: "Cap-01" }],
+        archextents: [{ Name: "Arch-01", SobrName: "SOBR-01" }],
+        repos: [{ Name: "Repo-01" }],
+      },
+      [{ JobName: "Nightly", AvgChangeRate: "n/a" }],
+    );
+
+    expect(
+      Object.fromEntries(dataErrors.map((e) => [e.section, e.itemName])),
+    ).toEqual({
+      backupServer: "VBR-01",
+      securitySummary: undefined,
+      Licenses: undefined,
+      jobSessionSummaryByJob: "Nightly",
+      jobSummary: "File Backup",
+      sobr: "SOBR-01",
+      extents: "Extent-01",
+      capextents: "Cap-01",
+      archextents: "Arch-01",
+      repos: "Repo-01",
+    });
+  });
+
+  it("never puts the raw cell value in the reason", () => {
+    const { dataErrors } = normalizeHealthcheck(
+      {
+        jobInfo: [job({ RetainDays: "SECRET" })],
+        jobSummary: [{ JobType: "File Backup", Count: "SECRET" }],
+      },
+      [{ JobName: "Nightly", AvgDedupRatio: "SECRETx", AvgCompressRatio: "x" }],
+    );
+
+    expect(dataErrors.map((e) => e.reason)).toEqual([
+      "Invalid numeric value",
+      "Invalid numeric value",
+      "Invalid numeric value",
+      "Invalid numeric value",
+    ]);
+  });
+});

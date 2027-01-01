@@ -1,4 +1,5 @@
 import type { NormalizerInput } from "@/types/healthcheck";
+import { WHOLE_ROW_FIELD } from "@/lib/constants";
 import { isCloudPluginJobType, isExcludedJobType } from "@/lib/job-type-filter";
 import type {
   DataError,
@@ -18,6 +19,21 @@ import type {
 
 type SessionRecord = Record<string, string | null | undefined>;
 
+const INVALID_NUMERIC_REASON = "Invalid numeric value";
+
+/** Column that names a row. `securitySummary` and `Licenses` rows have none. */
+const NAME_FIELD: Partial<Record<DataError["section"], string>> = {
+  backupServer: "Name",
+  jobInfo: "JobName",
+  jobSessionSummaryByJob: "JobName",
+  jobSummary: "JobType",
+  sobr: "Name",
+  extents: "Name",
+  capextents: "Name",
+  archextents: "Name",
+  repos: "Name",
+};
+
 export function normalizeHealthcheck(
   raw: Partial<NormalizerInput>,
   sessionData?: SessionRecord[],
@@ -29,8 +45,19 @@ export function normalizeHealthcheck(
   const jobInfo = asArray(raw.jobInfo).flatMap((job, rowIndex) => {
     if (!isRecord(job)) {
       dataErrors.push(
-        buildError("jobInfo", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "jobInfo",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
+      return [];
+    }
+
+    // Excluded on purpose, so it's never a data error even if other fields are bad.
+    const jobType = normalizeString(job.JobType as string | null | undefined);
+    if (jobType && isExcludedJobType(jobType)) {
       return [];
     }
 
@@ -42,15 +69,10 @@ export function normalizeHealthcheck(
       return [];
     }
 
-    const jobType = normalizeString(job.JobType as string | null | undefined);
     if (!jobType) {
       dataErrors.push(
         buildError("jobInfo", rowIndex, "JobType", "Missing required JobType"),
       );
-      return [];
-    }
-
-    if (isExcludedJobType(jobType)) {
       return [];
     }
 
@@ -146,7 +168,7 @@ export function normalizeHealthcheck(
         buildError(
           "backupServer",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -191,7 +213,7 @@ export function normalizeHealthcheck(
           buildError(
             "securitySummary",
             rowIndex,
-            "_row",
+            WHOLE_ROW_FIELD,
             "Invalid row: not an object",
           ),
         );
@@ -240,7 +262,12 @@ export function normalizeHealthcheck(
   const Licenses = asArray(raw.Licenses).flatMap((license, rowIndex) => {
     if (!isRecord(license)) {
       dataErrors.push(
-        buildError("Licenses", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "Licenses",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
@@ -283,8 +310,26 @@ export function normalizeHealthcheck(
     capExtents: normalizeCapExtents(asArray(raw.capextents), dataErrors),
     archExtents: normalizeArchExtents(asArray(raw.archextents), dataErrors),
     repos: normalizeRepos(asArray(raw.repos), dataErrors),
-    dataErrors,
+    dataErrors: dataErrors.map((error) =>
+      withItemName(
+        error,
+        error.section === "jobSessionSummaryByJob"
+          ? sessionData
+          : raw[error.section],
+      ),
+    ),
   };
+}
+
+function withItemName(
+  error: DataError,
+  rows: SessionRecord[] | undefined,
+): DataError {
+  const nameField = NAME_FIELD[error.section];
+  const row = rows?.[error.rowIndex];
+  const itemName =
+    nameField && isRecord(row) ? normalizeString(row[nameField]) : null;
+  return itemName ? { ...error, itemName } : error;
 }
 
 function normalizeString(value: string | null | undefined): string | null {
@@ -322,9 +367,11 @@ function buildError(
   rowIndex: number,
   field: string,
   reason: string,
+  kind: DataError["kind"] = "dropped-row",
 ): DataError {
   return {
     level: "Data Error",
+    kind,
     section,
     rowIndex,
     field,
@@ -359,7 +406,8 @@ function parseNumeric(
         section,
         rowIndex,
         field,
-        `Invalid numeric value: "${trimmed}"`,
+        INVALID_NUMERIC_REASON,
+        "unreadable-value",
       ),
     );
     return null;
@@ -385,7 +433,8 @@ function parseRatio(
         section,
         rowIndex,
         field,
-        `Invalid numeric value: "${trimmed}"`,
+        INVALID_NUMERIC_REASON,
+        "unreadable-value",
       ),
     );
     return null;
@@ -403,7 +452,7 @@ function normalizeJobSessions(
         buildError(
           "jobSessionSummaryByJob",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -505,7 +554,7 @@ function normalizeJobSummary(
         buildError(
           "jobSummary",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -541,12 +590,7 @@ function normalizeJobSummary(
     const count = parseInt(rawCount.trim(), 10);
     if (Number.isNaN(count)) {
       dataErrors.push(
-        buildError(
-          "jobSummary",
-          rowIndex,
-          "Count",
-          `Invalid numeric value: "${rawCount.trim()}"`,
-        ),
+        buildError("jobSummary", rowIndex, "Count", INVALID_NUMERIC_REASON),
       );
       return [];
     }
@@ -569,7 +613,12 @@ function normalizeSobr(
   return rows.flatMap((row, rowIndex) => {
     if (!isRecord(row)) {
       dataErrors.push(
-        buildError("sobr", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "sobr",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
@@ -717,7 +766,12 @@ function normalizeExtents(
   return rows.flatMap((row, rowIndex) => {
     if (!isRecord(row)) {
       dataErrors.push(
-        buildError("extents", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "extents",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
@@ -790,7 +844,7 @@ function normalizeCapExtents(
         buildError(
           "capextents",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -932,7 +986,7 @@ function normalizeArchExtents(
         buildError(
           "archextents",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -1045,7 +1099,12 @@ function normalizeRepos(
   return rows.flatMap((row, rowIndex) => {
     if (!isRecord(row)) {
       dataErrors.push(
-        buildError("repos", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "repos",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }

@@ -12,14 +12,14 @@ Client-side SPA validating Veeam VBR environments against VDC Vault requirements
 
 ## STATUS: MVP + SOBR + REPOSITORIES + SIZING + HISTORY
 
-Full pipeline operational: JSON upload → normalize → validate → dashboard. Comprehensive test suite (59 test files, 1334 tests in `src/__tests__/`). 13 validation rules in `src/lib/validator.ts` (8 core + 4 SOBR + 1 active-full). Motion/animation system with `prefers-reduced-motion` support. Vault sizing calculator with Veeam API integration (gated behind a privacy-consent dialog), multi-year growth projection, and headroom buffer. Repositories tab with size and immutability charts. Recent-scans history persisted in IndexedDB; global settings (target cloud, GFS/retention caps, buffer) persisted in localStorage. SOBR analysis covers capacity tier encryption, immutability, archive tier edition, and capacity tier residency.
+Full pipeline operational: JSON upload → normalize → validate → dashboard. Comprehensive test suite (64 test files, 1472 tests in `src/__tests__/`). 13 validation rules in `src/lib/validator.ts` (8 core + 4 SOBR + 1 active-full). Motion/animation system with `prefers-reduced-motion` support. Vault sizing calculator with Veeam API integration (gated behind a privacy-consent dialog), multi-year growth projection, and headroom buffer. Repositories tab with size and immutability charts. Recent-scans history persisted in IndexedDB; global settings (target cloud, GFS/retention caps, buffer) persisted in localStorage. SOBR analysis covers capacity tier encryption, immutability, archive tier edition, and capacity tier residency.
 
 ## STRUCTURE
 
 ```
 ./
 ├── PRD.md                        # Tech spec (START HERE)
-├── GLOSSARY.md                   # Domain terms (cloud plug-in job type, cloud-native job)
+├── GLOSSARY.md                   # Domain terms (cloud plug-in job type, cloud-native job, data error)
 ├── VDCVAULT-CHEETSHEET.md        # Domain knowledge, Vault limitations
 ├── ARCHITECTURE.md               # Data flow, component hierarchy, decisions
 ├── DESIGN-SYSTEM.md              # Motion tokens, animation philosophy (41KB)
@@ -57,7 +57,7 @@ Full pipeline operational: JSON upload → normalize → validate → dashboard.
     │   ├── enriched-job.ts       # EnrichedJob = SafeJob + sessionData (join type)
     │   ├── settings.ts           # GlobalSettings, TargetCloud, DEFAULT_SETTINGS
     │   └── veeam-api.ts          # VmAgentRequest/Response shapes for the sizing API
-    ├── lib/                      # → see src/lib/AGENTS.md (23 modules)
+    ├── lib/                      # → see src/lib/AGENTS.md (25 modules)
     ├── hooks/
     │   ├── use-analysis.ts       # State machine hook w/ race condition guard + step progression
     │   ├── use-calculator-api.ts # Sizing API flow: request build → call → derive → growth series
@@ -65,8 +65,8 @@ Full pipeline operational: JSON upload → normalize → validate → dashboard.
     │   └── use-settings.ts       # Global settings + localStorage persistence
     ├── components/
     │   ├── ui/                   # shadcn primitives (card, button, badge, sheet, dialog, etc.)
-    │   └── dashboard/            # 29 components → see src/components/dashboard/AGENTS.md
-    └── __tests__/                # 59 test files, 1334 tests → see src/__tests__/AGENTS.md
+    │   └── dashboard/            # 31 components → see src/components/dashboard/AGENTS.md
+    └── __tests__/                # 64 test files, 1472 tests → see src/__tests__/AGENTS.md
 ```
 
 ## WHERE TO LOOK
@@ -84,7 +84,7 @@ Full pipeline operational: JSON upload → normalize → validate → dashboard.
 | Domain types       | src/types/                                                    | healthcheck.ts (raw), domain.ts (normalized), validation.ts (results), calculator.ts (sizing), enriched-job.ts (join), settings.ts, veeam-api.ts      |
 | Data pipeline      | src/lib/AGENTS.md                                             | Parser, normalizer, validator, calculator, enrichment, formatters, pipeline orchestrator                                                              |
 | State management   | src/hooks/use-analysis.ts                                     | State machine hook with race condition guard + visual step progression                                                                                |
-| Dashboard UI       | src/components/dashboard/AGENTS.md                            | 29 components, grouped by shell plus the overview / jobs / sizing / repositories tabs — see that file for the full map                                |
+| Dashboard UI       | src/components/dashboard/AGENTS.md                            | 31 components, grouped by shell plus the overview / jobs / sizing / repositories tabs — see that file for the full map                                |
 | Sizing calculator  | src/lib/calculator-aggregator.ts                              | Aggregates source TB, change rates, retention, GFS from job data                                                                                      |
 | Veeam sizing API   | src/lib/veeam-api.ts + functions/api/veeam-proxy.ts           | Client calls `/api/veeam-proxy`; the Cloudflare Pages Function forwards to `calculator.veeam.com/vse/api/VmAgent`. Gated by calculator-consent-dialog |
 | Repository charts  | src/lib/repo-aggregator.ts + chart-selectors.ts               | Aggregations for repositories tab and recharts visualizations                                                                                         |
@@ -93,6 +93,7 @@ Full pipeline operational: JSON upload → normalize → validate → dashboard.
 | Global settings    | src/types/settings.ts + use-settings.ts + settings-dialog.tsx | Target cloud, GFS/retention caps, buffer; persisted to localStorage                                                                                   |
 | Recent scans       | src/lib/indexed-db.ts + use-recent-scans.ts                   | IndexedDB persistence (FIFO-capped at 5); surfaced on the upload screen via file-upload.tsx                                                           |
 | Validation helpers | src/lib/validation-selectors.ts                               | getBlockerValidations(), getPassingValidations(), getNoteValidations(), hasBlockers(), getBlockerCount()                                              |
+| Data errors        | src/lib/data-errors.ts + data-errors-banner/-sheet.tsx        | Impact table (readiness/sizing), counts and grouping for rows/values the normalizer couldn't read; drives "Incomplete data"                           |
 | Version comparison | src/lib/version-compare.ts                                    | Parses and compares VBR version strings (e.g. "12.1.0.123")                                                                                           |
 | Constants          | src/lib/constants.ts                                          | Shared constants (thresholds, defaults)                                                                                                               |
 | Job detail sheet   | src/components/dashboard/job-detail-sheet.tsx                 | Right-side Sheet: Storage, Protection, Config, Session sections for EnrichedJob                                                                       |

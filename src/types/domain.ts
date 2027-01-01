@@ -130,6 +130,8 @@ export interface SafeJobSummary {
 
 export type DataError = {
   level: "Data Error";
+  /** Dropped row: the whole row was left out. Unreadable value: only the field was blanked. */
+  kind: "dropped-row" | "unreadable-value";
   section:
     | "backupServer"
     | "securitySummary"
@@ -143,7 +145,10 @@ export type DataError = {
     | "extents"
     | "repos";
   rowIndex: number;
+  /** The row's own name. Absent when it's unreadable or the section has no name column. */
+  itemName?: string;
   field: string;
+  /** Safe to display: never contains the raw cell value. */
   reason: string;
 };
 

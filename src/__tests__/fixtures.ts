@@ -1,4 +1,5 @@
 import type {
+  DataError,
   NormalizedDataset,
   SafeRepo,
   SafeJob,
@@ -125,6 +126,19 @@ export const WARNING_RESULT: ValidationResult = {
   message: "Managed agent policies detected.",
   affectedItems: ["Job B"],
 };
+
+/** Defaults to a job row dropped for a missing repository. */
+export function makeDataError(overrides: Partial<DataError> = {}): DataError {
+  return {
+    level: "Data Error",
+    kind: "dropped-row",
+    section: "jobInfo",
+    rowIndex: 0,
+    field: "RepoName",
+    reason: "Missing required RepoName",
+    ...overrides,
+  };
+}
 
 export function makeJob(overrides: Partial<SafeJob> = {}): SafeJob {
   return {

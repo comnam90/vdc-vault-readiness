@@ -16,6 +16,7 @@ lib/
 ├── version-compare.ts     # isVersionAtLeast() — semver-like "12.1.2.456" comparison (ignores 4th segment)
 ├── constants.ts           # MINIMUM_VBR_VERSION ("12.1.2"), MINIMUM_RETENTION_DAYS (30), MINIMUM_CAPACITY_TIER_RESIDENCY_DAYS (30), PIPELINE_STEPS
 ├── validation-selectors.ts # Filter helpers: getBlockerValidations(), getPassingValidations(), getNoteValidations(), hasBlockers(), getBlockerCount()
+├── data-errors.ts         # summarizeDataErrors(): impact on readiness/sizing, counts and grouping of DataError[]
 ├── enrich-jobs.ts         # enrichJobs(): joins SafeJob[] with SafeJobSession[] via Map lookup
 ├── format-utils.ts        # Shared formatters: formatSize, formatPercent, formatDuration, formatTB, formatRatio, formatGFS
 ├── relative-time.ts       # formatRelativeTime(iso): "2 hours ago" / calendar-day-aware relative strings
@@ -109,7 +110,7 @@ Recent scans (async, browser-only):
 ## CONVENTIONS
 
 - **Two zones, different rules**: The **core pipeline** (parser, normalizer, validator, pipeline, version-compare, agent-classifier, job-type-filter, selectors, formatters, constants) is pure and synchronous. The **support modules** (`veeam-api`, `indexed-db`, `file-reader`, and the async `growth-projector`) are intentionally side-effectful/async — network, browser storage, and file IO. Keep the network/IO contained to those modules; don't push it into the pipeline.
-- **Error accumulation**: Normalizer collects DataError[] instead of throwing. Invalid rows skipped via flatMap returning `[]`
+- **Error accumulation**: Normalizer collects DataError[] instead of throwing. Invalid rows skipped via flatMap returning `[]` (kind `dropped-row`); an unparseable optional number is blanked (kind `unreadable-value`). `reason` is shown in the UI, so never put a raw cell value in it. New fields that a rule or the sizing reads belong in the impact table in `data-errors.ts`
 - **Pipeline side effect (documented)**: `validateHealthcheck()` emits a single `console.warn` per call when a legacy agent JobType string is detected (deprecation signal for older veeam-healthcheck tool versions) — see the side-scan block in `validator.ts`. This is the only side effect in the otherwise-pure pipeline.
 - **JobType labels**: Current veeam-healthcheck exports use friendly labels from VBR TypeToString ("VMware Backup", "VMware Replication", "Windows Agent Standalone", bare "Agent Standalone"); older exports use raw enums ("Backup", "Replica", "EpAgentBackup"). Handle both forms; only mark a label `legacy: true` in agent-classifier if regenerating with the current tool would change it.
 - **Version format**: "major.minor.patch.build" — only first 3 segments compared

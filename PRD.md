@@ -135,7 +135,7 @@ The following rules apply when Scale-Out Backup Repository (SOBR) configurations
 ### 5.4. Dashboard Layout (Success State)
 
 - **Three Tabs:** Overview, Job Explorer, Vault Sizing.
-- **Summary Cards:** VBR Version (with compatibility badge), Total Jobs, Readiness Score (Pass/Fail/Warn). Stagger entrance animation.
+- **Summary Cards:** VBR Version (with compatibility badge), Total Jobs, Readiness (Action Required / Incomplete data / Ready). "Incomplete data" shows when no rule fails but a data error could hide a finding. Stagger entrance animation.
 - **Reset Button:** Returns to idle state for re-upload.
 
 ### 5.5. Overview Tab
@@ -144,7 +144,8 @@ The following rules apply when Scale-Out Backup Repository (SOBR) configurations
   - A high-visibility list of Red/Yellow alerts derived from the validation rules.
   - Sorted by Severity (🔴 fail first, then 🟡 warning).
   - Affected items listed per blocker, truncated at 5 with "+ N more" overflow.
-- **Success Celebration:** When no blockers exist, displays a ring animation with stagger fade-in and a "View Job Details" call-to-action.
+- **Data Errors:** When rows or values in the export couldn't be read, a banner above the tabs gives the counts and whether readiness or sizing could be affected. "View details" opens a side sheet listing the affected items. Raw cell values are never shown.
+- **Success Celebration:** When no blockers exist and no data error could hide a finding, displays a ring animation with stagger fade-in and a "View Job Details" call-to-action.
 - **Passing Checks List:** Displays all passed validations with check icons and stagger animation.
 
 ### 5.6. Job Explorer Tab
