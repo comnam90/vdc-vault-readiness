@@ -1,6 +1,6 @@
 # src/\_\_tests\_\_ — Test Suite
 
-1334 tests across 59 test files. Vitest + React Testing Library + jsdom. `fake-indexeddb` for persistence tests. Run `npm run test:coverage` for current coverage.
+1471 tests across 64 test files. Vitest + React Testing Library + jsdom. `fake-indexeddb` for persistence tests. Run `npm run test:coverage` for current coverage.
 
 ## STRUCTURE
 
@@ -24,6 +24,7 @@ __tests__/
 ├── version-compare.test.ts           # Semver comparison edge cases
 ├── constants.test.ts                 # MINIMUM_* constants + PIPELINE_STEPS
 ├── validation-selectors.test.ts      # Blocker/passing filter helpers
+├── data-errors.test.ts               # summarizeDataErrors(): impact table, counts, grouping
 ├── enrich-jobs.test.ts               # enrichJobs(): join matching, missing sessions, empty arrays
 ├── format-utils.test.ts              # formatSize, formatPercent, formatDuration, formatTB, formatRatio, formatGFS
 ├── relative-time.test.ts             # formatRelativeTime() relative/calendar strings
@@ -53,6 +54,9 @@ __tests__/
 ├── settings-dialog.test.tsx          # Settings form, cloud/cap/buffer controls
 ├── file-upload.test.tsx              # Drop zone, keyboard, drag states, recent-scans list
 ├── dashboard-view.test.tsx           # Summary cards, 4 tabs, version display
+├── dashboard-data-errors.test.tsx    # Dashboard with data errors: readiness, banner, sheet, sample export
+├── data-errors-banner.test.tsx       # Counts, impact wording, amber vs neutral
+├── data-errors-sheet.test.tsx        # Grouped sections, item labels
 ├── checklist-loader.test.tsx         # Step progression, progress bar, icons
 ├── blockers-list.test.tsx            # Severity ordering, affected items, truncation
 ├── notes-panel.test.tsx              # Info-level advisory notes, stagger offset

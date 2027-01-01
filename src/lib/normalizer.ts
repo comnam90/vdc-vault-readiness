@@ -18,6 +18,21 @@ import type {
 
 type SessionRecord = Record<string, string | null | undefined>;
 
+const INVALID_NUMERIC_REASON = "Invalid numeric value";
+
+/** Column that names a row. `securitySummary` and `Licenses` rows have none. */
+const NAME_FIELD: Partial<Record<DataError["section"], string>> = {
+  backupServer: "Name",
+  jobInfo: "JobName",
+  jobSessionSummaryByJob: "JobName",
+  jobSummary: "JobType",
+  sobr: "Name",
+  extents: "Name",
+  capextents: "Name",
+  archextents: "Name",
+  repos: "Name",
+};
+
 export function normalizeHealthcheck(
   raw: Partial<NormalizerInput>,
   sessionData?: SessionRecord[],
@@ -283,8 +298,26 @@ export function normalizeHealthcheck(
     capExtents: normalizeCapExtents(asArray(raw.capextents), dataErrors),
     archExtents: normalizeArchExtents(asArray(raw.archextents), dataErrors),
     repos: normalizeRepos(asArray(raw.repos), dataErrors),
-    dataErrors,
+    dataErrors: dataErrors.map((error) =>
+      withItemName(
+        error,
+        error.section === "jobSessionSummaryByJob"
+          ? sessionData
+          : raw[error.section],
+      ),
+    ),
   };
+}
+
+function withItemName(
+  error: DataError,
+  rows: SessionRecord[] | undefined,
+): DataError {
+  const nameField = NAME_FIELD[error.section];
+  const row = rows?.[error.rowIndex];
+  const itemName =
+    nameField && isRecord(row) ? normalizeString(row[nameField]) : null;
+  return itemName ? { ...error, itemName } : error;
 }
 
 function normalizeString(value: string | null | undefined): string | null {
@@ -322,9 +355,11 @@ function buildError(
   rowIndex: number,
   field: string,
   reason: string,
+  kind: DataError["kind"] = "dropped-row",
 ): DataError {
   return {
     level: "Data Error",
+    kind,
     section,
     rowIndex,
     field,
@@ -359,7 +394,8 @@ function parseNumeric(
         section,
         rowIndex,
         field,
-        `Invalid numeric value: "${trimmed}"`,
+        INVALID_NUMERIC_REASON,
+        "unreadable-value",
       ),
     );
     return null;
@@ -385,7 +421,8 @@ function parseRatio(
         section,
         rowIndex,
         field,
-        `Invalid numeric value: "${trimmed}"`,
+        INVALID_NUMERIC_REASON,
+        "unreadable-value",
       ),
     );
     return null;
@@ -541,12 +578,7 @@ function normalizeJobSummary(
     const count = parseInt(rawCount.trim(), 10);
     if (Number.isNaN(count)) {
       dataErrors.push(
-        buildError(
-          "jobSummary",
-          rowIndex,
-          "Count",
-          `Invalid numeric value: "${rawCount.trim()}"`,
-        ),
+        buildError("jobSummary", rowIndex, "Count", INVALID_NUMERIC_REASON),
       );
       return [];
     }

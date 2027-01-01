@@ -1,6 +1,6 @@
 # src/components/dashboard — Dashboard UI
 
-29 components composing the upload + results view. Motion system with stagger animations and `prefers-reduced-motion` support. Four tabs: overview, jobs, sizing, repositories.
+31 components composing the upload + results view. Motion system with stagger animations and `prefers-reduced-motion` support. Four tabs: overview, jobs, sizing, repositories.
 
 ## STRUCTURE
 
@@ -13,6 +13,8 @@ dashboard/
 ├── settings-dialog.tsx       # Global settings (target cloud, GFS/retention caps, buffer)
 ├── file-upload.tsx           # Drop zone (drag/click/keyboard) + recent-scans list via useRecentScans
 ├── dashboard-view.tsx        # Main layout: SiteHeader, 3 summary cards, 4 tabs. Memoizes enrichJobs()
+├── data-errors-banner.tsx    # Banner above the tabs when the export had data errors (amber/neutral)
+├── data-errors-sheet.tsx     # Right-side Sheet: data errors grouped by section
 ├── checklist-loader.tsx      # Processing state: step checklist with progress bar (reads PIPELINE_STEPS)
 # Overview tab
 ├── blockers-list.tsx         # Fail/warning alerts with severity ordering + stagger entrance

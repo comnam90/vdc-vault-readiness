@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { buildCalculatorSummary } from "@/lib/calculator-aggregator";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, TriangleAlert, XCircle } from "lucide-react";
 import type { NormalizedDataset } from "@/types/domain";
 import type { ValidationResult } from "@/types/validation";
 import {
@@ -9,6 +9,7 @@ import {
   MINIMUM_RETENTION_DAYS,
   MINIMUM_VBR_VERSION,
 } from "@/lib/constants";
+import { summarizeDataErrors } from "@/lib/data-errors";
 import { enrichJobs } from "@/lib/enrich-jobs";
 import {
   getBlockerValidations,
@@ -32,6 +33,8 @@ import {
   type GfsState,
 } from "@/components/dashboard/calculator-inputs";
 import { BlockersList } from "./blockers-list";
+import { DataErrorsBanner } from "./data-errors-banner";
+import { DataErrorsSheet } from "./data-errors-sheet";
 import { JobTable } from "./job-table";
 import { NotesPanel } from "./notes-panel";
 import { PassingChecksList } from "./passing-checks-list";
@@ -56,6 +59,7 @@ export function DashboardView({
   onReset,
 }: DashboardViewProps) {
   const [activeTab, setActiveTab] = useState("overview");
+  const [dataErrorsOpen, setDataErrorsOpen] = useState(false);
   const [excludedJobNames, setExcludedJobNames] = useState<Set<string>>(
     new Set(),
   );
@@ -110,6 +114,10 @@ export function DashboardView({
     () => enrichJobs(data.jobInfo, data.jobSessionSummary),
     [data.jobInfo, data.jobSessionSummary],
   );
+  const dataErrors = useMemo(
+    () => summarizeDataErrors(data.dataErrors),
+    [data.dataErrors],
+  );
   const backupServers = data.backupServer ?? [];
   const knownVersions = backupServers
     .map((server) => server?.Version)
@@ -131,7 +139,9 @@ export function DashboardView({
     );
   const totalJobs = data.jobInfo.length;
   const hasFail = validations.some((v) => v.status === "fail");
-  const allChecksPass = validations.every((v) => v.status === "pass");
+  const isIncomplete = !hasFail && dataErrors.affectsReadiness;
+  const allChecksPass =
+    !isIncomplete && validations.every((v) => v.status === "pass");
   const blockers = getBlockerValidations(validations);
   const notes = getNoteValidations(validations);
   const hasBlockers = blockers.length > 0;
@@ -191,6 +201,11 @@ export function DashboardView({
               {data.jobInfo.filter((j) => j.Encrypted).length} encrypted,{" "}
               {data.jobInfo.filter((j) => !j.Encrypted).length} unencrypted
             </p>
+            {dataErrors.droppedJobs > 0 && (
+              <p className="text-warning text-xs">
+                {dataErrors.droppedJobs} more couldn't be read
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -200,7 +215,9 @@ export function DashboardView({
             "delay-200",
             hasFail
               ? "border-b-destructive bg-card-tint-destructive"
-              : "border-b-primary bg-card-tint-success",
+              : isIncomplete
+                ? "border-b-warning bg-warning/5"
+                : "border-b-primary bg-card-tint-success",
             allChecksPass && "ring-primary/20 ring-2",
           )}
         >
@@ -211,6 +228,14 @@ export function DashboardView({
                 <>
                   <XCircle className="text-destructive size-5" />
                   <span className="text-destructive">Action Required</span>
+                </>
+              ) : isIncomplete ? (
+                <>
+                  <TriangleAlert
+                    className="text-warning size-5"
+                    aria-hidden="true"
+                  />
+                  <span className="text-warning">Incomplete data</span>
                 </>
               ) : (
                 <>
@@ -224,10 +249,21 @@ export function DashboardView({
             <p className="text-muted-foreground text-xs">
               {validations.filter((v) => v.status === "pass").length} of{" "}
               {validations.length} checks passed
+              {isIncomplete && " on the data we could read"}
             </p>
           </CardContent>
         </Card>
       </div>
+
+      <DataErrorsBanner
+        summary={dataErrors}
+        onViewDetails={() => setDataErrorsOpen(true)}
+      />
+      <DataErrorsSheet
+        sections={dataErrors.sections}
+        open={dataErrorsOpen}
+        onOpenChange={setDataErrorsOpen}
+      />
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -265,10 +301,17 @@ export function DashboardView({
           ) : (
             <>
               <NotesPanel validations={validations} />
-              <SuccessCelebration
-                checksCount={getPassingValidations(validations).length}
-                onViewDetails={() => setActiveTab("jobs")}
-              />
+              {isIncomplete ? (
+                <PassingChecksList
+                  validations={validations}
+                  precedingItemsCount={notes.length}
+                />
+              ) : (
+                <SuccessCelebration
+                  checksCount={getPassingValidations(validations).length}
+                  onViewDetails={() => setActiveTab("jobs")}
+                />
+              )}
             </>
           )}
         </TabsContent>
