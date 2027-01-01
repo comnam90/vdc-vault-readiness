@@ -50,6 +50,8 @@ src/
 │       ├── file-upload.tsx            # Drag-and-drop upload zone
 │       ├── dashboard-view.tsx         # Main dashboard container (cards, tabs)
 │       ├── blockers-list.tsx          # Fail/warning alert list
+│       ├── data-errors-banner.tsx     # Banner for dropped rows and unreadable values
+│       ├── data-errors-sheet.tsx      # Affected items, grouped by section
 │       └── job-table.tsx              # Searchable, sortable, paginated job grid
 │
 └── __tests__/                        # All test files (mirrors src/ structure)
@@ -127,7 +129,7 @@ NormalizedDataset {
   securitySummary: SafeSecuritySummary[] // { BackupFileEncryptionEnabled, ConfigBackupEncryptionEnabled }
   jobInfo: SafeJob[]                   // { JobName, JobType, Encrypted: boolean, RepoName }
   Licenses: SafeLicense[]             // { Edition, Status }
-  dataErrors: DataError[]             // Invalid rows tracked, not silently dropped
+  dataErrors: DataError[]             // Dropped rows and unreadable values, shown in the dashboard
 }
 
 // After validation (6 rules applied)
