@@ -17,3 +17,17 @@ _Avoid_: cloud plug-in job (for this job-level meaning), repo-less job
 **Ordinary job**:
 Any job that isn't a cloud-native job, including a legacy `VmbApiPolicyTempJob` job that has a repository.
 _Avoid_: standard job, normal job
+
+### Data quality
+
+**Data error**:
+A problem found while reading the healthcheck export that leaves out or blanks some of its data. Every data error is either a **dropped row** or an **unreadable value**.
+_Avoid_: parse error, validation error, bad row
+
+**Dropped row**:
+A healthcheck row left out of the analysis entirely because a required field is missing or unreadable. A row excluded on purpose, such as a replication job or a "Total" row, isn't a dropped row.
+_Avoid_: skipped row, invalid row, missing row
+
+**Unreadable value**:
+An optional field that has a value the analysis can't interpret, so it's treated as unknown while the rest of the row is kept. An empty optional field isn't an unreadable value.
+_Avoid_: invalid value, nulled field
