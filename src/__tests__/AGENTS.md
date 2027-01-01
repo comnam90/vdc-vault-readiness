@@ -1,6 +1,6 @@
 # src/\_\_tests\_\_ — Test Suite
 
-1471 tests across 64 test files. Vitest + React Testing Library + jsdom. `fake-indexeddb` for persistence tests. Run `npm run test:coverage` for current coverage.
+1472 tests across 64 test files. Vitest + React Testing Library + jsdom. `fake-indexeddb` for persistence tests. Run `npm run test:coverage` for current coverage.
 
 ## STRUCTURE
 

@@ -27,3 +27,6 @@ export const PIPELINE_STEPS: PipelineStep[] = [
   { id: "license-edition", label: "Check license type" },
   { id: "sobr-analysis", label: "Analyze SOBR configuration" },
 ];
+
+/** `DataError.field` value when the row itself is malformed, not one of its fields. */
+export const WHOLE_ROW_FIELD = "_row";

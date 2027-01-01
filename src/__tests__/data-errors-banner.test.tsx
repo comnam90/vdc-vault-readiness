@@ -54,7 +54,7 @@ describe("DataErrorsBanner", () => {
     renderBanner(errors);
     const banner = screen.getByRole("status");
     expect(banner).toHaveTextContent(`This could affect the ${area} results.`);
-    expect(banner).toHaveClass("border-l-warning");
+    expect(banner).toHaveClass("border-l-warning/30");
   });
 
   it("is neutral when neither readiness nor sizing is affected", () => {
@@ -63,7 +63,7 @@ describe("DataErrorsBanner", () => {
     expect(banner).toHaveTextContent(
       "This doesn't affect the readiness or sizing results.",
     );
-    expect(banner).not.toHaveClass("border-l-warning");
+    expect(banner).not.toHaveClass("border-l-warning/30");
   });
 
   it("calls onViewDetails from the View details button", () => {

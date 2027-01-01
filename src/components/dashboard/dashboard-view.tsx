@@ -114,7 +114,7 @@ export function DashboardView({
     () => enrichJobs(data.jobInfo, data.jobSessionSummary),
     [data.jobInfo, data.jobSessionSummary],
   );
-  const dataErrors = useMemo(
+  const dataErrorSummary = useMemo(
     () => summarizeDataErrors(data.dataErrors),
     [data.dataErrors],
   );
@@ -139,7 +139,7 @@ export function DashboardView({
     );
   const totalJobs = data.jobInfo.length;
   const hasFail = validations.some((v) => v.status === "fail");
-  const isIncomplete = !hasFail && dataErrors.affectsReadiness;
+  const isIncomplete = !hasFail && dataErrorSummary.affectsReadiness;
   const allChecksPass =
     !isIncomplete && validations.every((v) => v.status === "pass");
   const blockers = getBlockerValidations(validations);
@@ -201,9 +201,9 @@ export function DashboardView({
               {data.jobInfo.filter((j) => j.Encrypted).length} encrypted,{" "}
               {data.jobInfo.filter((j) => !j.Encrypted).length} unencrypted
             </p>
-            {dataErrors.droppedJobs > 0 && (
+            {dataErrorSummary.droppedJobs > 0 && (
               <p className="text-warning text-xs">
-                {dataErrors.droppedJobs} more couldn't be read
+                {dataErrorSummary.droppedJobs} more couldn't be read
               </p>
             )}
           </CardContent>
@@ -256,11 +256,11 @@ export function DashboardView({
       </div>
 
       <DataErrorsBanner
-        summary={dataErrors}
+        summary={dataErrorSummary}
         onViewDetails={() => setDataErrorsOpen(true)}
       />
       <DataErrorsSheet
-        sections={dataErrors.sections}
+        sections={dataErrorSummary.sections}
         open={dataErrorsOpen}
         onOpenChange={setDataErrorsOpen}
       />

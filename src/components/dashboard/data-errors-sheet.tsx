@@ -7,6 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { WHOLE_ROW_FIELD } from "@/lib/constants";
 import type { DataErrorSection } from "@/lib/data-errors";
 import { SectionHeading } from "./detail-sheet-helpers";
 
@@ -15,9 +16,6 @@ interface DataErrorsSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
-
-/** Field the normalizer records when the row itself is malformed. */
-const WHOLE_ROW_FIELD = "_row";
 
 export function DataErrorsSheet({
   sections,

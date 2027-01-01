@@ -2571,6 +2571,15 @@ describe("normalizeHealthcheck data error details", () => {
     expect(dataErrors[0]).not.toHaveProperty("itemName");
   });
 
+  it("doesn't count a replication job with no name as dropped", () => {
+    const { jobInfo, dataErrors } = normalizeHealthcheck({
+      jobInfo: [job({ JobName: "", JobType: "VMware Replication" })],
+    });
+
+    expect(jobInfo).toHaveLength(0);
+    expect(dataErrors).toEqual([]);
+  });
+
   it("leaves the item name out when the row isn't an object", () => {
     const { dataErrors } = normalizeHealthcheck({
       repos: [null as unknown as Record<string, string>],

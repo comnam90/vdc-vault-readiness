@@ -30,23 +30,23 @@ export function DataErrorsBanner({
     affectsReadiness && "readiness",
     affectsSizing && "sizing",
   ].filter(Boolean);
-  const isAmber = affectedAreas.length > 0;
-  const Icon = isAmber ? TriangleAlert : Info;
+  const affectsResults = affectedAreas.length > 0;
+  const Icon = affectsResults ? TriangleAlert : Info;
 
   return (
     <Alert
       role="status"
       className={cn(
         "motion-safe:animate-in motion-safe:fade-in border-l-4 duration-300",
-        isAmber
-          ? "border-l-warning bg-warning/5"
+        affectsResults
+          ? "border-l-warning/30 bg-warning/5"
           : "border-l-muted-foreground/30 bg-muted/40",
       )}
     >
       <Icon
         className={cn(
           "!size-5",
-          isAmber ? "text-warning" : "text-muted-foreground",
+          affectsResults ? "text-warning" : "text-muted-foreground",
         )}
         aria-hidden="true"
       />
@@ -54,7 +54,7 @@ export function DataErrorsBanner({
       <AlertDescription>
         <p>
           {counts.join(" and ")}.{" "}
-          {isAmber
+          {affectsResults
             ? `This could affect the ${affectedAreas.join(" and ")} results.`
             : "This doesn't affect the readiness or sizing results."}
         </p>

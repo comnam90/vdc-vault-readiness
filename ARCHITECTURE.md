@@ -127,7 +127,7 @@ NormalizedDataset {
   securitySummary: SafeSecuritySummary[] // { BackupFileEncryptionEnabled, ConfigBackupEncryptionEnabled }
   jobInfo: SafeJob[]                   // { JobName, JobType, Encrypted: boolean, RepoName }
   Licenses: SafeLicense[]             // { Edition, Status }
-  dataErrors: DataError[]             // Dropped rows and unreadable values, shown in the dashboard
+  dataErrors: DataError[]             // Invalid rows tracked, not silently dropped
 }
 
 // After validation (6 rules applied)

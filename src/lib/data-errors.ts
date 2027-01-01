@@ -73,7 +73,8 @@ const IMPACT: Record<
   },
 };
 
-const isDroppedRow = (error: DataError) => error.kind === "dropped-row";
+const isDroppedRow = (error: DataError): boolean =>
+  error.kind === "dropped-row";
 
 function affects(area: keyof typeof IMPACT, error: DataError): boolean {
   const { droppedRows, unreadableValues } = IMPACT[area];

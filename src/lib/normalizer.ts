@@ -1,4 +1,5 @@
 import type { NormalizerInput } from "@/types/healthcheck";
+import { WHOLE_ROW_FIELD } from "@/lib/constants";
 import { isCloudPluginJobType, isExcludedJobType } from "@/lib/job-type-filter";
 import type {
   DataError,
@@ -44,8 +45,19 @@ export function normalizeHealthcheck(
   const jobInfo = asArray(raw.jobInfo).flatMap((job, rowIndex) => {
     if (!isRecord(job)) {
       dataErrors.push(
-        buildError("jobInfo", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "jobInfo",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
+      return [];
+    }
+
+    // Excluded on purpose, so it's never a data error even if other fields are bad.
+    const jobType = normalizeString(job.JobType as string | null | undefined);
+    if (jobType && isExcludedJobType(jobType)) {
       return [];
     }
 
@@ -57,15 +69,10 @@ export function normalizeHealthcheck(
       return [];
     }
 
-    const jobType = normalizeString(job.JobType as string | null | undefined);
     if (!jobType) {
       dataErrors.push(
         buildError("jobInfo", rowIndex, "JobType", "Missing required JobType"),
       );
-      return [];
-    }
-
-    if (isExcludedJobType(jobType)) {
       return [];
     }
 
@@ -161,7 +168,7 @@ export function normalizeHealthcheck(
         buildError(
           "backupServer",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -206,7 +213,7 @@ export function normalizeHealthcheck(
           buildError(
             "securitySummary",
             rowIndex,
-            "_row",
+            WHOLE_ROW_FIELD,
             "Invalid row: not an object",
           ),
         );
@@ -255,7 +262,12 @@ export function normalizeHealthcheck(
   const Licenses = asArray(raw.Licenses).flatMap((license, rowIndex) => {
     if (!isRecord(license)) {
       dataErrors.push(
-        buildError("Licenses", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "Licenses",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
@@ -440,7 +452,7 @@ function normalizeJobSessions(
         buildError(
           "jobSessionSummaryByJob",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -542,7 +554,7 @@ function normalizeJobSummary(
         buildError(
           "jobSummary",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -601,7 +613,12 @@ function normalizeSobr(
   return rows.flatMap((row, rowIndex) => {
     if (!isRecord(row)) {
       dataErrors.push(
-        buildError("sobr", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "sobr",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
@@ -749,7 +766,12 @@ function normalizeExtents(
   return rows.flatMap((row, rowIndex) => {
     if (!isRecord(row)) {
       dataErrors.push(
-        buildError("extents", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "extents",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
@@ -822,7 +844,7 @@ function normalizeCapExtents(
         buildError(
           "capextents",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -964,7 +986,7 @@ function normalizeArchExtents(
         buildError(
           "archextents",
           rowIndex,
-          "_row",
+          WHOLE_ROW_FIELD,
           "Invalid row: not an object",
         ),
       );
@@ -1077,7 +1099,12 @@ function normalizeRepos(
   return rows.flatMap((row, rowIndex) => {
     if (!isRecord(row)) {
       dataErrors.push(
-        buildError("repos", rowIndex, "_row", "Invalid row: not an object"),
+        buildError(
+          "repos",
+          rowIndex,
+          WHOLE_ROW_FIELD,
+          "Invalid row: not an object",
+        ),
       );
       return [];
     }
